@@ -1,0 +1,37 @@
+تشغيل clinic-whatsapp على Railway وربطه بـ Meta
+
+١. تشغيل السيرفر على Railway
+
+١) ارفع ملفات المشروع على مستودع على GitHub. اتأكد إن ملف .env مش مرفوع عشان فيه توكن الوصول.
+٢) افتح https://railway.com واختار New Project ثم Deploy from GitHub repo واختار المستودع.
+٣) افتح إعدادات الخدمة (Settings). لو ملف package.json جوه مجلد clinic-whatsapp في المستودع، حط /clinic-whatsapp في Root Directory. لو موجود في جذر المستودع، سيب الإعداد زي ما هو.
+٤) في Build Command اكتب npm run build
+   وفي Start Command اكتب node dist/server.js
+   أمر npm start في المشروع بيحتاج ملف .env محلي. أمر التشغيل اللي فوق بيخلّي السيرفر يستخدم القيم اللي هتضيفها في Railway مباشرة.
+٥) افتح Variables وضيف كل متغير في خانة منفصلة.
+   • WHATSAPP_TOKEN — حط توكن الوصول من Meta من غير الأقواس المربعة [ ] حتى لو موجودة في الملف المحلي.
+   • PHONE_NUMBER_ID — حط YOUR_PHONE_NUMBER_ID
+   • VERIFY_TOKEN — حط YOUR_VERIFY_TOKEN
+٦) اضغط Deploy واستنى لحد ما الخدمة تبقى Active.
+٧) من Settings افتح Networking ثم Public Networking واضغط Generate Domain. اختار 3000 في Target Port لأن السيرفر بيسمع على المنفذ ده. انسخ الدومين اللي Railway أنشأه.
+
+٢. إيه اللي تحطه في Callback URL؟
+
+ده العنوان اللي Meta هتبعت عليه رسائل واتساب للسيرفر. افتح تطبيقك في Meta for Developers، وروح إلى WhatsApp ثم Configuration وافتح إعدادات Webhook.
+
+في خانة Callback URL حط رابط HTTPS الخاص بالخدمة وضيف في آخره /webhook/whatsapp
+
+مثال لو الدومين اللي ظهر لك هو clinic-whatsapp-production.up.railway.app، يبقى الرابط الكامل هو
+https://clinic-whatsapp-production.up.railway.app/webhook/whatsapp
+
+بدّل دومين المثال بالدومين الفعلي من Railway. ما تضيفش رقم المنفذ 3000 للرابط.
+
+٣. إيه اللي تحطه في Verify Token؟
+
+اكتب في خانة Verify Token القيمة دي بالظبط من غير مسافات
+
+YOUR_VERIFY_TOKEN
+
+السيرفر بيقارنها بقيمة VERIFY_TOKEN في Railway عشان يتحقق من طلب Meta. لو غيّرتها، حدّثها في المكانين وأعد نشر الخدمة قبل التحقق.
+
+اضغط Verify and Save، وبعد نجاح التحقق فعّل الاشتراك في messages من Webhook fields عشان الرسائل توصل للسيرفر.
