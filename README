@@ -5,15 +5,13 @@
 ١) ارفع ملفات المشروع على مستودع على GitHub. اتأكد إن ملف .env مش مرفوع عشان فيه توكن الوصول.
 ٢) افتح https://railway.com واختار New Project ثم Deploy from GitHub repo واختار المستودع.
 ٣) افتح إعدادات الخدمة (Settings). لو ملف package.json جوه مجلد clinic-whatsapp في المستودع، حط /clinic-whatsapp في Root Directory. لو موجود في جذر المستودع، سيب الإعداد زي ما هو.
-٤) في Build Command اكتب npm run build
-   وفي Start Command اكتب node dist/server.js
-   أمر npm start في المشروع بيحتاج ملف .env محلي. أمر التشغيل اللي فوق بيخلّي السيرفر يستخدم القيم اللي هتضيفها في Railway مباشرة.
+٤) ملف railway.toml بيحدد أمر البناء npm run build وأمر التشغيل npm start تلقائيًا. للتشغيل المحلي نفّذ npm run build قبل npm start.
 ٥) افتح Variables وضيف كل متغير في خانة منفصلة.
    • WHATSAPP_TOKEN — حط توكن الوصول من Meta من غير الأقواس المربعة [ ] حتى لو موجودة في الملف المحلي.
    • PHONE_NUMBER_ID — انسخ معرّف رقم الهاتف من Meta
    • VERIFY_TOKEN — اختار رمز تحقق سري واحفظه لاستخدامه في Meta
 ٦) اضغط Deploy واستنى لحد ما الخدمة تبقى Active.
-٧) من Settings افتح Networking ثم Public Networking واضغط Generate Domain. اختار 3000 في Target Port لأن السيرفر بيسمع على المنفذ ده. انسخ الدومين اللي Railway أنشأه.
+٧) من Settings افتح Networking ثم Public Networking واضغط Generate Domain. خلّي Target Port يطابق قيمة PORT اللي بتظهر في سجل التشغيل. لو الدومين مربوط بمنفذ 3000، اضبط PORT على 3000 في Variables. انسخ الدومين اللي Railway أنشأه.
 
 ٢. إيه اللي تحطه في Callback URL؟
 
