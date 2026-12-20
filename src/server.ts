@@ -1,3 +1,5 @@
+import { setDefaultResultOrder } from "node:dns";
+setDefaultResultOrder("ipv4first");
 import { compose } from "./gemini";
 import "dotenv/config";
 import express from "express";

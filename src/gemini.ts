@@ -37,11 +37,11 @@ export async function compose(intent: Intent, fallback: string, name = "", day =
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(fallback ? 12000 : 30000),
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: instructions }] },
         contents: [{ role: "user", parts: [{ text: tasks[intent] }] }],
-        generationConfig: { temperature: 0.65 }
+        generationConfig: { temperature: 0.65, thinkingConfig: { thinkingLevel: "low" } }
       })
     });
     if (!response.ok) {
@@ -68,7 +68,9 @@ export async function compose(intent: Intent, fallback: string, name = "", day =
     console.log("Gemini response accepted");
     return text.replace(/\{(\w+)\}/g, (_, field) => values[field]);
   } catch (error) {
-    report(error instanceof Error && error.name === "TimeoutError" ? "timeout" : "request-failed");
+    const cause = (error as {cause?: {code?: string}})?.cause?.code;
+    report(error instanceof Error && error.name === "TimeoutError" ? "timeout" :
+      cause && /^[A-Z_]+$/.test(cause) ? cause : "request-failed");
     console.warn("Gemini fallback: request failed");
     return fallback;
   }
