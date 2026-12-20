@@ -1,8 +1,10 @@
 import "dotenv/config";
 import express from "express";
 import webhook from "./webhook";
+import testTemplate from "./test-template";
 
 const app = express();
+app.use("/test/hello-world", testTemplate);
 app.post("/webhook/whatsapp", (req, res, next) => {
   console.log("POST /webhook/whatsapp received", { json: Boolean(req.is("application/json")) });
   res.on("finish", () => console.log("POST /webhook/whatsapp completed", res.statusCode));

@@ -7,7 +7,21 @@ console.log("WhatsApp configuration", {
   phoneIdNumeric: Boolean(PHONE_NUMBER_ID)
 });
 
-export async function sendGreeting(to: string) {
+export function sendGreeting(to: string) {
+  return sendMessage(to, {
+    type: "text",
+    text: { body: "أهلا بيك في عيادة د. أحمد، تحب تحجز كشف ولا استشارة؟" }
+  });
+}
+
+export function sendHelloWorld(to: string) {
+  return sendMessage(to, {
+    type: "template",
+    template: { name: "hello_world", language: { code: "en_US" } }
+  });
+}
+
+async function sendMessage(to: string, message: object) {
   if (!WHATSAPP_TOKEN || !PHONE_NUMBER_ID) {
     throw new Error("Missing WhatsApp credentials");
   }
@@ -22,8 +36,7 @@ export async function sendGreeting(to: string) {
     body: JSON.stringify({
       messaging_product: "whatsapp",
       to,
-      type: "text",
-      text: { body: "أهلا بيك في عيادة د. أحمد، تحب تحجز كشف ولا استشارة؟" }
+      ...message
     })
   });
 
