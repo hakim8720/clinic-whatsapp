@@ -26,12 +26,12 @@ export async function generate(message: string, step: Step): Promise<Decision> {
   const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent", {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(30000),
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: rules }] },
       contents: [{ role: "user", parts: [{ text: JSON.stringify({ step, message }) }] }],
       generationConfig: {
-        temperature: 0.3, thinkingConfig: { thinkingLevel: "low" },
+        temperature: 0.3, thinkingConfig: { thinkingLevel: "minimal" },
         responseMimeType: "application/json",
         responseSchema: {
           type: "OBJECT", required: ["intent", "text", "day"],

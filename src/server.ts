@@ -34,8 +34,9 @@ async function probe() {
   ];
   const results: string[] = [];
   for (const [input, expected] of checks) {
-    const output = await reply("probe", input);
-    results.push(output.includes(expected) && !output.includes("خدمة العملاء") ? "pass" : "fail");
+    let reason = "fail";
+    const output = await reply("probe", input, value => { reason = value; });
+    results.push(output.includes(expected) && !output.includes("خدمة العملاء") ? "pass" : reason);
     aiStartup = results.join("-");
   }
 }

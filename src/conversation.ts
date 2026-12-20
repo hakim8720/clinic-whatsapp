@@ -38,7 +38,7 @@ function render(decision: Decision, step: Step, name: string) {
   });
 }
 
-export async function reply(user: string, raw: string) {
+export async function reply(user: string, raw: string, report = (_reason: string) => {}) {
   const booking = bookings.get(user);
   const answers = booking && booking.expires > Date.now() ? booking.answers : [];
   const step = steps[answers.length] ?? "none";
@@ -47,6 +47,7 @@ export async function reply(user: string, raw: string) {
     try {
       const decision = await generate(raw, current);
       const text = render(decision, current, answers[0] ?? "");
+      report(decision.intent);
       // Commit once, only after the model's response has passed validation.
       if (decision.intent === "support" || (decision.intent === "answer" && current === "day")) {
         bookings.delete(user);
@@ -58,6 +59,7 @@ export async function reply(user: string, raw: string) {
     } catch (error) {
       const reason = error instanceof Error && /^(missing-key|http-\d+|empty|invalid)$/.test(error.message)
         ? error.message : "request-failed";
+      report(error instanceof Error && error.name === "TimeoutError" ? "timeout" : reason);
       console.warn("Gemini attempt failed", { attempt, reason });
       if (attempt === 1) await new Promise(resolve => setTimeout(resolve, 400));
     }
