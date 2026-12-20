@@ -7,10 +7,10 @@ console.log("WhatsApp configuration", {
   phoneIdNumeric: Boolean(PHONE_NUMBER_ID)
 });
 
-export function sendGreeting(to: string) {
+export function sendText(to: string, body: string) {
   return sendMessage(to, {
     type: "text",
-    text: { body: "أهلا بيك في عيادة د. أحمد، تحب تحجز كشف ولا استشارة؟" }
+    text: { body }
   });
 }
 
