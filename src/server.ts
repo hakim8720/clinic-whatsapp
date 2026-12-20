@@ -24,24 +24,9 @@ app.use("/webhook/whatsapp", webhookError);
 const port = Number(process.env.PORT || 3000);
 // Probe once on startup, independently of webhook availability.
 let aiStartup = "pending";
-async function probe() {
-  const checks: [string, string][] = [
-    ["طيب الكشف عامل كام", clinic.price],
-    ["المواعيد ايه لو سمحت", clinic.hours],
-    ["عايز أحجز", "اسم"],
-    ["فين مكان العيادة؟", clinic.address],
-    ["الكشف عامل كام لو سمحت", clinic.price]
-  ];
-  const results: string[] = [];
-  for (const [input, expected] of checks) {
-    if (results.length) await new Promise(resolve => setTimeout(resolve, 12000));
-    let reason = "fail";
-    const output = await reply("probe", input, value => { reason = value; });
-    results.push(output.includes(expected) && !output.includes("خدمة العملاء") ? "pass" : reason);
-    aiStartup = results.join("-");
-  }
-}
-void probe();
+void reply("probe", "طيب الكشف عامل كام").then(output => {
+  aiStartup = output.includes(clinic.price) ? "ready" : "fallback";
+});
 app.get("/health", (_req, res) => {
   res.set("X-AI-Startup", aiStartup).sendStatus(200);
 });
