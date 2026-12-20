@@ -1,28 +1,8 @@
-import { compose } from "./gemini";
 import { clinic } from "./clinic-data";
-
-const menu = `أهلاً بيك في ${clinic.shortName} 👋
-معاك المساعد الذكي لدكتور ${clinic.doctor.replace(/^د\. /, "")}
-اختار من القايمة:
-1️⃣ حجز كشف جديد
-2️⃣ مواعيد العيادة والعنوان
-3️⃣ أسعار الكشف والاعادة
-4️⃣ التكلم مع خدمة العملاء`;
-const support = `هحولك لخدمة العملاء، وهيرد عليك حد من العيادة في أقرب وقت، أو كلمنا على ${clinic.support}`;
-const questions = [
-  "اسمك بالكامل ايه؟",
-  "سنك كام؟",
-  "بتعاني من ايه؟",
-  "تحب تحجز امتى؟ (النهاردة / بكرة)"
-];
-const steps = ["name", "age", "complaint", "day"] as const;
-function ask(step: number) {
-  return compose(steps[step], questions[step]);
-}
-
-const greeting = /^(hi+|hey+|hello+|good (morning|evening|afternoon)|هاي|هلا|اهلين|اهلا( وسهلا)?|مرحبا|سلام|السلام عليكم( ورحمة الله( وبركاته)?)?|وعليكم السلام|صباح (الخير|النور)|مساء (الخير|النور)|ازيك|👋)$/u;
+import { clarification, generate, type Decision, type Step } from "./gemini";
 
 type Booking = { answers: string[]; expires: number };
+const steps: Step[] = ["name", "age", "complaint", "day"];
 const bookings = new Map<string, Booking>();
 setInterval(() => {
   for (const [user, booking] of bookings) {
@@ -30,54 +10,57 @@ setInterval(() => {
   }
 }, 60000).unref();
 
-export function reply(user: string, raw: string) {
-  const text = raw.trim();
-  const input = text.toLowerCase().replace(/[أإآ]/g, "ا").replace(/[ً-ْـ\uFE0F\u20E3]/g, "")
-    .replace(/[٠-٩]/g, n => String(n.charCodeAt(0) - 1632))
-    .replace(/[!؟?،,.👋]+$/u, "").trim() || text;
-  if (greeting.test(input)) {
-    bookings.delete(user);
-    return compose("menu", menu);
+function render(decision: Decision, step: Step, name: string) {
+  const { intent, day } = decision;
+  const confirming = intent === "answer" && step === "day";
+  const text = decision.text.trim();
+  if (intent === "answer" && step === "none") throw new Error("invalid");
+  if (confirming && !["today", "tomorrow"].includes(day)) throw new Error("invalid");
+  if (intent !== "support" && /خدم[ةه] العملاء|هحولك|\{phone\}/.test(text)) throw new Error("invalid");
+  if (text.length > 450 || text.split("\n").length > 3 || /\p{N}/u.test(text)) throw new Error("invalid");
+  const values = new Map([
+    ["price", clinic.price], ["hours", clinic.hours], ["address", clinic.address],
+    ["followUp", `الإعادة مجانًا خلال ${clinic.followUpDays} يوم`]
+  ]);
+  if (intent === "support") values.set("phone", clinic.support);
+  if (confirming) {
+    values.set("name", name.replace(/\s+/g, " "));
+    values.set("day", day === "today" ? "النهاردة" : "بكرة");
   }
+  const required = confirming ? ["name", "day", "address", "price"]
+    : intent === "support" ? ["phone"]
+    : ["price", "hours", "address"].includes(intent) ? [intent] : [];
+  if (required.some(field => !text.includes(`{${field}}`))) throw new Error("invalid");
+  return text.replace(/\{([^{}]+)\}/g, (_, field) => {
+    const value = values.get(field);
+    if (!value) throw new Error("invalid");
+    return value;
+  });
+}
+
+export async function reply(user: string, raw: string) {
   const booking = bookings.get(user);
-  if (input === "4" && booking?.answers.length !== 1) {
-    bookings.delete(user);
-    return compose("support", support);
-  }
-  if (booking && booking.expires > Date.now()) {
-    const step = booking.answers.length;
-    let answer = text;
-    if (step === 1) {
-      const age = input.match(/^(\d{1,3})(?:\s*(?:سنة|سنه|سنين|عام))?$/);
-      if (!age || +age[1] < 1 || +age[1] > 120) return ask(1);
-      answer = age[1];
+  const answers = booking && booking.expires > Date.now() ? booking.answers : [];
+  const step = steps[answers.length] ?? "none";
+  const current: Step = booking && booking.expires > Date.now() ? step : "none";
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const decision = await generate(raw, current);
+      const text = render(decision, current, answers[0] ?? "");
+      // Commit once, only after the model's response has passed validation.
+      if (decision.intent === "support" || (decision.intent === "answer" && current === "day")) {
+        bookings.delete(user);
+      } else if (decision.intent === "book" || decision.intent === "answer") {
+        const updated = decision.intent === "answer" ? [...answers, raw.trim().slice(0, 500)] : answers;
+        bookings.set(user, { answers: updated, expires: Date.now() + 1800000 });
+      }
+      return text;
+    } catch (error) {
+      const reason = error instanceof Error && /^(missing-key|http-\d+|empty|invalid)$/.test(error.message)
+        ? error.message : "request-failed";
+      console.warn("Gemini attempt failed", { attempt, reason });
+      if (attempt === 1) await new Promise(resolve => setTimeout(resolve, 400));
     }
-    if (step === 3) {
-      if (/^(النهارده|النهاردة|اليوم|today)$/.test(input)) answer = "النهاردة";
-      else if (/^(بكرة|بكره|غدا|tomorrow)$/.test(input)) answer = "بكرة";
-      else return ask(3);
-    }
-    if (!answer || answer.length > 500) return ask(step);
-    booking.answers.push(answer);
-    booking.expires = Date.now() + 1800000;
-    if (step < 3) return ask(step + 1);
-    bookings.delete(user);
-    return compose("confirm", `تم تأكيد حجزك التجريبي يا ${booking.answers[0]} ✅
-اليوم: ${answer}
-العنوان: ${clinic.address}
-سعر الكشف: ${clinic.price}`, booking.answers[0].replace(/\s+/g, " "), answer);
   }
-  const choice = /حجز|احجز|كشف جديد/.test(input) ? "1"
-    : /مواعيد|عنوان|مكانكم|فين|فاتحين|شغالين/.test(input) ? "2"
-    : /سعر|اسعار|بكام|اعادة|اعاده|تكلفة/.test(input) ? "3"
-    : /خدمة العملاء|خدمه العملاء|اكلم حد/.test(input) ? "4" : input;
-  switch (choice) {
-    case "1":
-      bookings.set(user, { answers: [], expires: Date.now() + 1800000 });
-      return ask(0);
-    case "2": return compose("hours", `${clinic.name}\nالمواعيد: ${clinic.hours}\nالعنوان: ${clinic.address}`);
-    case "3": return compose("price", `كشف ${clinic.price}، اعادة مجانًا خلال ${clinic.followUpDays} يوم.`);
-    case "4": return compose("support", support);
-    default: return compose("unknown", support);
-  }
+  return clarification;
 }

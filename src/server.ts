@@ -1,6 +1,7 @@
 import { setDefaultResultOrder } from "node:dns";
 setDefaultResultOrder("ipv4first");
-import { compose } from "./gemini";
+import { clinic } from "./clinic-data";
+import { reply } from "./conversation";
 import "dotenv/config";
 import express from "express";
 import webhook from "./webhook";
@@ -23,9 +24,22 @@ app.use("/webhook/whatsapp", webhookError);
 const port = Number(process.env.PORT || 3000);
 // Probe once on startup, independently of webhook availability.
 let aiStartup = "pending";
-void compose("name", "", "", "", status => { aiStartup = status; }).then(text => {
-  if (text) aiStartup = "ready";
-});
+async function probe() {
+  const checks: [string, string][] = [
+    ["طيب الكشف عامل كام", clinic.price],
+    ["المواعيد ايه لو سمحت", clinic.hours],
+    ["عايز أحجز", "اسم"],
+    ["فين مكان العيادة؟", clinic.address],
+    ["الكشف عامل كام لو سمحت", clinic.price]
+  ];
+  const results: string[] = [];
+  for (const [input, expected] of checks) {
+    const output = await reply("probe", input);
+    results.push(output.includes(expected) && !output.includes("خدمة العملاء") ? "pass" : "fail");
+    aiStartup = results.join("-");
+  }
+}
+void probe();
 app.get("/health", (_req, res) => {
   res.set("X-AI-Startup", aiStartup).sendStatus(200);
 });
