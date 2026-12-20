@@ -21,8 +21,8 @@ app.use("/webhook/whatsapp", webhookError);
 const port = Number(process.env.PORT || 3000);
 // Probe once on startup, independently of webhook availability.
 let aiStartup = "pending";
-void compose("name", "").then(text => {
-  aiStartup = text ? "ready" : "fallback";
+void compose("name", "", "", "", status => { aiStartup = status; }).then(text => {
+  if (text) aiStartup = "ready";
 });
 app.get("/health", (_req, res) => {
   res.set("X-AI-Startup", aiStartup).sendStatus(200);

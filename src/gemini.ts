@@ -29,15 +29,15 @@ const instructions = `أنت موظف استقبال ودود وشاطر. اكت
 اكتب الرموز بين الأقواس المعقوفة كما هي، السيرفر هيستبدلها بالبيانات الصحيحة. متكتبش أرقام إلا ترقيم القائمة.
 في خطوات الحجز اسأل سؤال واحد فقط. ارجع نص الرد فقط بدون تنسيق إضافي.`;
 
-export async function compose(intent: Intent, fallback: string, name = "", day = "") {
+export async function compose(intent: Intent, fallback: string, name = "", day = "", report = (_status: string) => {}) {
   const key = process.env.GEMINI_API_KEY?.trim();
-  if (!key) return fallback;
+  if (!key) { report("missing-key"); return fallback; }
   const model = "gemini-3.6-flash";
   try {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      signal: AbortSignal.timeout(6500),
+      signal: AbortSignal.timeout(10000),
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: instructions }] },
         contents: [{ role: "user", parts: [{ text: tasks[intent] }] }],
@@ -45,6 +45,7 @@ export async function compose(intent: Intent, fallback: string, name = "", day =
       })
     });
     if (!response.ok) {
+      report("http-" + response.status);
       console.warn("Gemini fallback HTTP", response.status);
       return fallback;
     }
@@ -60,12 +61,14 @@ export async function compose(intent: Intent, fallback: string, name = "", day =
         text.split("\n").length > 3 || invalidSlot || !required[intent].every(r => r.test(text)) ||
         (intent === "menu" ? text.match(/\p{N}/gu)?.join("") !== "1234" : /\p{N}/u.test(text)) ||
         (text.match(/[؟?]/g)?.length ?? 0) > 1) {
+      report("invalid-response");
       console.warn("Gemini fallback: invalid response");
       return fallback;
     }
     console.log("Gemini response accepted");
     return text.replace(/\{(\w+)\}/g, (_, field) => values[field]);
-  } catch {
+  } catch (error) {
+    report(error instanceof Error && error.name === "TimeoutError" ? "timeout" : "request-failed");
     console.warn("Gemini fallback: request failed");
     return fallback;
   }
