@@ -40,12 +40,12 @@ function render(decision: Decision, step: Step, name: string) {
 
 export async function reply(user: string, raw: string, report = (_reason: string) => {}) {
   const booking = bookings.get(user);
-  const answers = booking && booking.expires > Date.now() ? booking.answers : [];
-  const step = steps[answers.length] ?? "none";
-  const current: Step = booking && booking.expires > Date.now() ? step : "none";
+  const active = booking && booking.expires > Date.now() ? booking : undefined;
+  const answers = active?.answers ?? [];
+  const current = active ? steps[answers.length] : "none";
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
-      const decision = await generate(raw, current);
+      const decision = await generate(raw, current, attempt);
       const text = render(decision, current, answers[0] ?? "");
       report(decision.intent);
       // Commit once, only after the model's response has passed validation.
@@ -57,9 +57,10 @@ export async function reply(user: string, raw: string, report = (_reason: string
       }
       return text;
     } catch (error) {
-      const reason = error instanceof Error && /^(missing-key|http-\d+|empty|invalid)$/.test(error.message)
+      const reason = error instanceof Error && error.name === "TimeoutError" ? "timeout"
+        : error instanceof Error && /^(missing-key|http-\d+|empty|invalid)$/.test(error.message)
         ? error.message : "request-failed";
-      report(error instanceof Error && error.name === "TimeoutError" ? "timeout" : reason);
+      report(reason);
       console.warn("Gemini attempt failed", { attempt, reason });
       if (attempt === 1) await new Promise(resolve => setTimeout(resolve, 400));
     }

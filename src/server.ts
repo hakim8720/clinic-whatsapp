@@ -34,6 +34,7 @@ async function probe() {
   ];
   const results: string[] = [];
   for (const [input, expected] of checks) {
+    if (results.length) await new Promise(resolve => setTimeout(resolve, 12000));
     let reason = "fail";
     const output = await reply("probe", input, value => { reason = value; });
     results.push(output.includes(expected) && !output.includes("خدمة العملاء") ? "pass" : reason);

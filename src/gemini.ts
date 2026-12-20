@@ -20,13 +20,14 @@ name اسم شخص -> اسأل عن السن. age سن صالح -> اسأل عن
 day اختيار النهاردة أو بكرة -> حدد day بقيمة today أو tomorrow وأكد الحجز التجريبي مستخدما {name} و{day} و{address} و{price}. في غير كده day=none.
 لو الإجابة غير صالحة استخدم unknown واطلب توضيح نفس الخطوة. لا تكرر أي بيانات شخصية أو شكوى في الرد.`;
 
-export async function generate(message: string, step: Step): Promise<Decision> {
+export async function generate(message: string, step: Step, attempt: number): Promise<Decision> {
   const key = process.env.GEMINI_API_KEY?.trim();
   if (!key) throw new Error("missing-key");
-  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent", {
+  const model = attempt === 1 ? "gemini-3.6-flash" : "gemini-3.1-flash-lite";
+  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(attempt === 1 ? 10000 : 18000),
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: rules }] },
       contents: [{ role: "user", parts: [{ text: JSON.stringify({ step, message }) }] }],
