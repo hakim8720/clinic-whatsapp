@@ -10,8 +10,8 @@
    أمر npm start في المشروع بيحتاج ملف .env محلي. أمر التشغيل اللي فوق بيخلّي السيرفر يستخدم القيم اللي هتضيفها في Railway مباشرة.
 ٥) افتح Variables وضيف كل متغير في خانة منفصلة.
    • WHATSAPP_TOKEN — حط توكن الوصول من Meta من غير الأقواس المربعة [ ] حتى لو موجودة في الملف المحلي.
-   • PHONE_NUMBER_ID — حط YOUR_PHONE_NUMBER_ID
-   • VERIFY_TOKEN — حط YOUR_VERIFY_TOKEN
+   • PHONE_NUMBER_ID — انسخ معرّف رقم الهاتف من Meta
+   • VERIFY_TOKEN — اختار رمز تحقق سري واحفظه لاستخدامه في Meta
 ٦) اضغط Deploy واستنى لحد ما الخدمة تبقى Active.
 ٧) من Settings افتح Networking ثم Public Networking واضغط Generate Domain. اختار 3000 في Target Port لأن السيرفر بيسمع على المنفذ ده. انسخ الدومين اللي Railway أنشأه.
 
@@ -28,9 +28,8 @@ https://clinic-whatsapp-production.up.railway.app/webhook/whatsapp
 
 ٣. إيه اللي تحطه في Verify Token؟
 
-اكتب في خانة Verify Token القيمة دي بالظبط من غير مسافات
+في خانة Verify Token انسخ نفس قيمة VERIFY_TOKEN اللي اخترتها في Railway من غير مسافات إضافية.
 
-YOUR_VERIFY_TOKEN
 
 السيرفر بيقارنها بقيمة VERIFY_TOKEN في Railway عشان يتحقق من طلب Meta. لو غيّرتها، حدّثها في المكانين وأعد نشر الخدمة قبل التحقق.
 
