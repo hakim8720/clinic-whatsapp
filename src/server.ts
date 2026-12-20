@@ -1,3 +1,4 @@
+import { compose } from "./gemini";
 import "dotenv/config";
 import express from "express";
 import webhook from "./webhook";
@@ -18,5 +19,12 @@ const webhookError: express.ErrorRequestHandler = (err, _req, res, _next) => {
 };
 app.use("/webhook/whatsapp", webhookError);
 const port = Number(process.env.PORT || 3000);
-app.get("/health", (_req, res) => res.sendStatus(200));
+// Probe once on startup, independently of webhook availability.
+let aiStartup = "pending";
+void compose("name", "").then(text => {
+  aiStartup = text ? "ready" : "fallback";
+});
+app.get("/health", (_req, res) => {
+  res.set("X-AI-Startup", aiStartup).sendStatus(200);
+});
 app.listen(port, "0.0.0.0", () => console.log(`Listening on port ${port}`));

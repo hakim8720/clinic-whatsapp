@@ -7,7 +7,8 @@ console.log("WhatsApp configuration", {
   phoneIdNumeric: Boolean(PHONE_NUMBER_ID)
 });
 
-export function sendText(to: string, body: string) {
+export async function sendText(to: string, response: Promise<string>) {
+  const body = await response;
   return sendMessage(to, {
     type: "text",
     text: { body }
